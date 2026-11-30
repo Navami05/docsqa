@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+data/index/
+*.faiss
+*.pkl
+.DS_Store
+*.db
+data/uploads/
+data/chroma/
