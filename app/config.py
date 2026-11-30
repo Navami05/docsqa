@@ -1,0 +1,14 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "sqlite:///./data/app.db"
+    jwt_secret: str
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 60
+    gemini_api_key: str = ""
+
+
+settings = Settings()
