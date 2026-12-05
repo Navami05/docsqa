@@ -8,12 +8,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.config import settings
 from app.database import Base, get_db
 from app.main import app
 
 
 @pytest.fixture()
-def client():
+def client(tmp_path, monkeypatch):
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -30,5 +31,24 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    # Background tasks open their own session, so point them at the test DB too.
+    monkeypatch.setattr("app.services.processing.SessionLocal", TestingSession)
+    # Keep test uploads out of the real data folder.
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def make_user(client):
+    def _make(username="alice"):
+        client.post(
+            "/auth/register", json={"username": username, "password": "password123"}
+        )
+        token = client.post(
+            "/auth/login", data={"username": username, "password": "password123"}
+        ).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    return _make
