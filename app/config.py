@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60
     gemini_api_key: str = ""
-
+    upload_dir: str = "data/uploads"
+    max_upload_mb: int = 10
+    chunk_size: int = 800
+    chunk_overlap: int = 150
 
 settings = Settings()

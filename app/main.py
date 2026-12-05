@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app import models  # noqa: F401  (registers tables)
 from app.database import Base, engine
-from app.routers import auth
+from app.routers import auth, documents
 
 
 @asynccontextmanager
@@ -15,6 +15,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="DocsQA", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(documents.router)
 
 
 @app.get("/health")
