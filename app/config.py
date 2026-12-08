@@ -13,5 +13,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     chunk_size: int = 800
     chunk_overlap: int = 150
+    chroma_dir: str = "data/chroma"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    top_k: int = 5
 
 settings = Settings()
