@@ -26,3 +26,11 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+class SearchHit(BaseModel):
+    chunk_id: int
+    document_id: int
+    filename: str
+    page: int | None = None
+    text: str
+    score: float

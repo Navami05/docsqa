@@ -6,7 +6,7 @@ from fastapi import (
 )
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-
+from app.services import vectorstore
 from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
@@ -93,6 +93,7 @@ def delete_document(
 ):
     doc = _get_owned_document(db, user, doc_id)
     (Path(settings.upload_dir) / doc.stored_name).unlink(missing_ok=True)
+    vectorstore.delete_document(doc.id)
     # Keep chat history: detach conversations from the deleted document.
     db.execute(
         update(Conversation)

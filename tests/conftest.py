@@ -1,4 +1,7 @@
+import hashlib
+import math
 import os
+import re
 
 os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production-0123456789")
 
@@ -11,6 +14,23 @@ from sqlalchemy.pool import StaticPool
 from app.config import settings
 from app.database import Base, get_db
 from app.main import app
+
+
+def _fake_embed(texts):
+    vectors = []
+    for text in texts:
+        v = [0.0] * 512
+        for word in re.findall(r"\w+", text.lower()):
+            bucket = int(hashlib.md5(word.encode()).hexdigest(), 16) % 512
+            v[bucket] += 1.0
+        norm = math.sqrt(sum(x * x for x in v)) or 1.0
+        vectors.append([x / norm for x in v])
+    return vectors
+
+
+@pytest.fixture(autouse=True)
+def fake_embeddings(monkeypatch):
+    monkeypatch.setattr("app.services.embeddings.embed_texts", _fake_embed)
 
 
 @pytest.fixture()
@@ -33,8 +53,9 @@ def client(tmp_path, monkeypatch):
     app.dependency_overrides[get_db] = override_get_db
     # Background tasks open their own session, so point them at the test DB too.
     monkeypatch.setattr("app.services.processing.SessionLocal", TestingSession)
-    # Keep test uploads out of the real data folder.
+    # Keep test files and vectors out of the real data folder.
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
+    monkeypatch.setattr(settings, "chroma_dir", str(tmp_path / "chroma"))
 
     yield TestClient(app)
     app.dependency_overrides.clear()
