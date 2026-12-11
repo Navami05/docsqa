@@ -9,4 +9,5 @@ pyjwt
 pwdlib[argon2]
 python-multipart
 pypdf
+chromadb
 google-genai

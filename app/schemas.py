@@ -1,5 +1,7 @@
-from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
+
+from pydantic import BaseModel, Field, field_validator
+
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_]+$")
@@ -17,6 +19,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
+
 class DocumentOut(BaseModel):
     id: int
     filename: str
@@ -26,6 +29,16 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class SearchHit(BaseModel):
+    chunk_id: int
+    document_id: int
+    filename: str
+    page: int | None = None
+    text: str
+    score: float
+
 
 class SourceOut(BaseModel):
     n: int

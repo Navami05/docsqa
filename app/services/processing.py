@@ -5,29 +5,40 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal
 from app.models import Chunk, Document
+from app.services import vectorstore
 from app.services.chunking import chunk_text
 from app.services.extract import extract_pages
 
 
 def _ingest(db: Session, doc: Document) -> None:
     path = Path(settings.upload_dir) / doc.stored_name
-    index = 0
+    new_chunks: list[Chunk] = []
+
     for page, text in extract_pages(path):
         for piece in chunk_text(text, settings.chunk_size, settings.chunk_overlap):
-            db.add(
-                Chunk(
-                    document_id=doc.id,
-                    user_id=doc.user_id,
-                    chunk_index=index,
-                    page=page,
-                    content=piece,
-                )
+            chunk = Chunk(
+                document_id=doc.id,
+                user_id=doc.user_id,
+                chunk_index=len(new_chunks),
+                page=page,
+                content=piece,
             )
-            index += 1
+            db.add(chunk)
+            new_chunks.append(chunk)
 
-    if index == 0:
+    if not new_chunks:
         raise ValueError("No extractable text found (scanned PDF or empty file).")
-    doc.num_chunks = index
+
+    db.flush()  # assigns database ids to the new chunks
+    vectorstore.add_chunks(new_chunks, doc.filename)
+    doc.num_chunks = len(new_chunks)
+
+
+def _remove_vectors(document_id: int) -> None:
+    try:
+        vectorstore.delete_document(document_id)
+    except Exception:
+        pass  # best effort: never hide the original error
 
 
 def process_document(document_id: int) -> None:
@@ -42,6 +53,7 @@ def process_document(document_id: int) -> None:
             doc.status = "ready"
         except Exception as exc:
             db.rollback()
+            _remove_vectors(document_id)
             doc.status = "failed"
             doc.error = str(exc)[:500]
         db.commit()
