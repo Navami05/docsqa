@@ -13,5 +13,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     chunk_size: int = 800
     chunk_overlap: int = 150
+    gemini_model: str = "gemini-2.5-flash"
+    min_score: float = 0.3
+    history_messages: int = 6
 
 settings = Settings()

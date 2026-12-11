@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 
 class UserCreate(BaseModel):
@@ -26,3 +26,49 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+class SourceOut(BaseModel):
+    n: int
+    document_id: int
+    filename: str
+    page: int | None = None
+    snippet: str
+    score: float
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Message cannot be empty")
+        return v
+
+
+class MessageOut(BaseModel):
+    id: int
+    role: str
+    content: str
+    sources: list[SourceOut] = []
+    created_at: datetime
+
+
+class ConversationCreate(BaseModel):
+    document_id: int | None = None
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ConversationOut(BaseModel):
+    id: int
+    title: str
+    document_id: int | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ConversationDetail(ConversationOut):
+    messages: list[MessageOut] = []
