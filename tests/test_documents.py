@@ -75,3 +75,48 @@ def test_delete_removes_document_and_file(client, make_user):
     assert client.delete(f"/documents/{doc_id}", headers=h).status_code == 204
     assert client.get("/documents", headers=h).json() == []
     assert list(Path(settings.upload_dir).glob("*")) == []
+
+def test_duplicate_upload_is_rejected(client, make_user):
+    h = make_user()
+    assert _upload(client, h).status_code == 202
+    r = _upload(client, h)
+    assert r.status_code == 409
+    assert "already uploaded" in r.json()["detail"]
+    assert len(client.get("/documents", headers=h).json()) == 1
+
+
+def test_same_content_under_another_name_is_a_duplicate(client, make_user):
+    h = make_user()
+    assert _upload(client, h, name="a.txt").status_code == 202
+    assert _upload(client, h, name="b.txt").status_code == 409
+
+
+def test_same_file_is_allowed_for_different_users(client, make_user):
+    alice, bob = make_user("alice"), make_user("bob")
+    assert _upload(client, alice).status_code == 202
+    assert _upload(client, bob).status_code == 202
+
+
+def test_same_name_different_content_is_a_new_version(client, make_user):
+    h = make_user()
+    assert _upload(client, h, content=b"first version of the notes. " * 30).status_code == 202
+    assert _upload(client, h, content=b"second version of the notes. " * 30).status_code == 202
+    assert len(client.get("/documents", headers=h).json()) == 2
+
+
+def test_reupload_after_delete_is_allowed(client, make_user):
+    h = make_user()
+    doc_id = _upload(client, h).json()["id"]
+    assert client.delete(f"/documents/{doc_id}", headers=h).status_code == 204
+    assert _upload(client, h).status_code == 202
+
+
+def test_failed_upload_can_be_retried(client, make_user):
+    h = make_user()
+    blank = b"   \n   \n  "
+    first = _upload(client, h, content=blank).json()["id"]
+    assert client.get(f"/documents/{first}", headers=h).json()["status"] == "failed"
+
+    assert _upload(client, h, content=blank).status_code == 202
+    assert len(client.get("/documents", headers=h).json()) == 1
+    assert len(list(Path(settings.upload_dir).glob("*"))) == 1  # old file removed

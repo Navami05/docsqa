@@ -8,6 +8,7 @@ from app.models import Chunk, Document
 from app.services import vectorstore
 from app.services.chunking import chunk_text
 from app.services.extract import extract_pages
+from app.services.quality import reject_reason
 
 
 def _ingest(db: Session, doc: Document) -> None:
@@ -16,6 +17,8 @@ def _ingest(db: Session, doc: Document) -> None:
 
     for page, text in extract_pages(path):
         for piece in chunk_text(text, settings.chunk_size, settings.chunk_overlap):
+            if reject_reason(piece, settings.min_chunk_chars, settings.min_alpha_ratio):
+                continue
             chunk = Chunk(
                 document_id=doc.id,
                 user_id=doc.user_id,
@@ -27,8 +30,10 @@ def _ingest(db: Session, doc: Document) -> None:
             new_chunks.append(chunk)
 
     if not new_chunks:
-        raise ValueError("No extractable text found (scanned PDF or empty file).")
-
+        raise ValueError(
+            "No extractable text found (scanned PDF, empty file, "
+            "or no chunk passed the quality filter)."
+        )
     db.flush()  # assigns database ids to the new chunks
     vectorstore.add_chunks(new_chunks, doc.filename)
     doc.num_chunks = len(new_chunks)

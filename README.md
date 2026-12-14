@@ -13,6 +13,7 @@ Chat with your own documents. Upload PDFs, text or Markdown files, ask questions
 - Refuses to answer ("I couldn't find that in your documents") when retrieval is weak
 - Saved conversations: reopen any past chat with its sources
 - Strict per-user isolation across the database, file storage and vector search
+-Duplicate uploads are detected by content hash (per user).
 
 ## Architecture
 
