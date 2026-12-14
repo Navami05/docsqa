@@ -9,3 +9,4 @@ data/index/
 *.db
 data/uploads/
 data/chroma/
+data/eval_cache/
