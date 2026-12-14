@@ -149,7 +149,7 @@ def send_message(
                 "document_id": h["document_id"],
                 "filename": h["filename"],
                 "page": h["page"],
-                "snippet": h["text"][:300],
+                "snippet": h["text"],
                 "score": h["score"],
             }
             for i, h in enumerate(hits, start=1)

@@ -12,15 +12,19 @@ class Settings(BaseSettings):
 
     upload_dir: str = "data/uploads"
     max_upload_mb: int = 10
-    chunk_size: int = 800
-    chunk_overlap: int = 150
+
+    # Chunking: 400/80 performed best in the retrieval benchmark (see README).
+    chunk_size: int = 400
+    chunk_overlap: int = 80
+    min_chunk_chars: int = 80
+    min_alpha_ratio: float = 0.5
 
     chroma_dir: str = "data/chroma"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
-    top_k: int = 5
+    top_k: int = 8
 
-    gemini_model: str = "gemini-2.5-flash"
-    min_score: float = 0.3
+    gemini_model: str = "gemini-3.5-flash-lite"
+    min_score: float = 0.45
     history_messages: int = 6
 
 
