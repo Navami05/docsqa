@@ -1,6 +1,11 @@
+import logging
+import time
 from functools import lru_cache
 
 from app.config import settings
+from app.services.retry import call_with_retry
+
+log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You answer questions using ONLY the numbered sources provided.
 
@@ -41,15 +46,26 @@ def generate_answer(
 ) -> str:
     from google.genai import types
 
-    response = _client().models.generate_content(
-        model=settings.gemini_model,
-        contents=build_prompt(question, sources, history),
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            max_output_tokens=800,
-            temperature=0.2,
-        ),
+    prompt = build_prompt(question, sources, history)
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_PROMPT,
+        max_output_tokens=800,
+        temperature=0.2,
     )
+
+    def call():
+        return _client().models.generate_content(
+            model=settings.gemini_model, contents=prompt, config=config
+        )
+
+    started = time.perf_counter()
+    response = call_with_retry(
+        call,
+        attempts=settings.llm_attempts,
+        base_delay=settings.llm_retry_base_delay,
+    )
+    log.info("model answered in %.1fs", time.perf_counter() - started)
+
     text = (response.text or "").strip()
     if not text:
         raise RuntimeError("The model returned an empty response.")

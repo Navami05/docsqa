@@ -9,6 +9,7 @@ from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Conversation, Document, Message, User
+from app.ratelimit import limit_by_user
 from app.schemas import (
     ConversationCreate,
     ConversationDetail,
@@ -17,6 +18,7 @@ from app.schemas import (
     MessageOut,
 )
 from app.services import llm, vectorstore
+from app.services.retry import is_retryable
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -114,7 +116,11 @@ def delete_conversation(
     return Response(status_code=204)
 
 
-@router.post("/{conv_id}/messages", response_model=MessageOut)
+@router.post(
+    "/{conv_id}/messages",
+    response_model=MessageOut,
+    dependencies=[Depends(limit_by_user("chat", "chat_limit", "chat_window_seconds"))],
+)
 def send_message(
     conv_id: int,
     data: MessageCreate,
@@ -138,8 +144,13 @@ def send_message(
         ]
         try:
             answer = llm.generate_answer(data.content, hits, history)
-        except Exception:
+        except Exception as exc:
             log.exception("LLM call failed")
+            if is_retryable(exc):
+                raise HTTPException(
+                    503,
+                    "The language model is busy right now. Please try again in a minute.",
+                )
             raise HTTPException(
                 502, "The language model is unavailable right now. Please try again."
             )
@@ -170,4 +181,8 @@ def send_message(
         conv.title = data.content[:60]
     db.commit()
     db.refresh(reply)
+    log.info(
+        "chat user=%s conv=%s retrieved=%d answered_by_model=%s",
+        user.id, conv.id, len(hits), bool(hits),
+    )
     return _message_out(reply)
