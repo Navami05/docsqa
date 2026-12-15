@@ -12,6 +12,7 @@ from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Conversation, Document, User
+from app.ratelimit import limit_by_user
 from app.schemas import DocumentOut
 from app.services import vectorstore
 from app.services.processing import process_document
@@ -43,7 +44,12 @@ def _remove_document(db: Session, doc: Document) -> None:
     db.commit()
 
 
-@router.post("", response_model=DocumentOut, status_code=202)
+@router.post(
+    "",
+    response_model=DocumentOut,
+    status_code=202,
+    dependencies=[Depends(limit_by_user("upload", "upload_limit", "upload_window_seconds"))],
+)
 async def upload_document(
     background: BackgroundTasks,
     file: UploadFile = File(...),

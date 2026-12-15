@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +27,25 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     min_score: float = 0.45
     history_messages: int = 6
+
+    # Rate limits: requests allowed per window (per client IP, or per user).
+    auth_limit: int = 10
+    auth_window_seconds: int = 60
+    chat_limit: int = 10
+    chat_window_seconds: int = 60
+    upload_limit: int = 10
+    upload_window_seconds: int = 60
+
+    # Retries when the model API has a temporary error.
+    llm_attempts: int = 3
+    llm_retry_base_delay: float = 1.0
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def secret_is_long_enough(cls, v: str) -> str:
+        if len(v) < 32:
+            raise ValueError("JWT_SECRET must be at least 32 characters")
+        return v
 
 
 settings = Settings()

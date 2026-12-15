@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from app.ratelimit import limit_by_ip
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import User
@@ -11,8 +11,9 @@ from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+auth_limit = Depends(limit_by_ip("auth", "auth_limit", "auth_window_seconds"))
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED, dependencies=[auth_limit])
 def register(data: UserCreate, db: Session = Depends(get_db)):
     if db.scalar(select(User).where(User.username == data.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken")
@@ -23,7 +24,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
     return user
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token, dependencies=[auth_limit])
 def login(
     form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
 ):

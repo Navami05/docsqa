@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 from app.config import settings
 from app.database import Base, get_db
 from app.main import app
+from app.ratelimit import limiter
 
 
 def _fake_embed(texts):
@@ -39,6 +40,13 @@ def fake_llm(monkeypatch):
         "app.services.llm.generate_answer",
         lambda question, sources, history: "Answer from sources [1].",
     )
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits():
+    limiter.reset()
+    yield
+    limiter.reset()
 
 
 @pytest.fixture()
