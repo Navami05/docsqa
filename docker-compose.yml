@@ -1,0 +1,31 @@
+services:
+  api:
+    build: .
+    image: docsqa
+    env_file: .env
+    environment:
+      HF_HUB_OFFLINE: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - docsqa-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  ui:
+    image: docsqa
+    command: ["streamlit", "run", "frontend/app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  docsqa-data:
