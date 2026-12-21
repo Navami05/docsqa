@@ -60,11 +60,14 @@ def auth_screen() -> None:
         with st.form("register"):
             new_user = st.text_input("Choose a username", help="3-50 letters, digits or _")
             new_pass = st.text_input("Choose a password", type="password", help="At least 8 characters")
+            invite = st.text_input(
+                "Invite code", type="password", help="Leave empty if this server doesn't need one"
+            )
             created = st.form_submit_button("Create account")
         if created:
             try:
                 api = ApiClient()
-                api.register(new_user, new_pass)
+                api.register(new_user, new_pass, invite)
                 token = api.login(new_user, new_pass)
             except ApiError as e:
                 st.error(e.message)
@@ -72,7 +75,6 @@ def auth_screen() -> None:
                 st.session_state.token = token
                 st.session_state.username = new_user
                 st.rerun()
-
 
 # ---------- sidebar: documents ----------
 def upload_widget(api: ApiClient) -> None:
