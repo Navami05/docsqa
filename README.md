@@ -52,4 +52,14 @@ python -m venv .venv
 pip install -r requirements.txt -r requirements-ml.txt -r requirements-ui.txt
 ```
 
-Create a `.env` file in the project root (never commit
+## Deploy
+
+Run on any Linux server with Docker:
+
+```bash
+git clone https://github.com/Navami05/docsqa.git && cd docsqa
+cp .env.example .env        # fill in JWT_SECRET, GEMINI_API_KEY, SIGNUP_CODE, DOMAIN
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Caddy serves the app over HTTPS on `DOMAIN`; only ports 80 and 443 are published. Set `SIGNUP_CODE` so only people you invite can register.

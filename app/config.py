@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     min_score: float = 0.45
     history_messages: int = 6
+    signup_code: str = ""
 
     # Rate limits: requests allowed per window (per client IP, or per user).
     auth_limit: int = 10

@@ -74,7 +74,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "chroma_dir", str(tmp_path / "chroma"))
     # Pin the threshold so your .env tuning can't change test results.
     monkeypatch.setattr(settings, "min_score", 0.2)
-
+    monkeypatch.setattr(settings, "signup_code", "")
+    
     yield TestClient(app)
     app.dependency_overrides.clear()
 

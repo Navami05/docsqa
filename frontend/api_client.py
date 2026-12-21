@@ -50,9 +50,11 @@ class ApiClient:
         return r.json()
 
     # auth
-    def register(self, username: str, password: str):
+    def register(self, username: str, password: str, invite_code: str = ""):
         return self._request(
-            "POST", "/auth/register", json={"username": username, "password": password}
+            "POST",
+            "/auth/register",
+            json={"username": username, "password": password, "invite_code": invite_code},
         )
 
     def login(self, username: str, password: str) -> str:
